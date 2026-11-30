@@ -1,0 +1,79 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AD AI Local</title>
+<style>
+body{font-family:Arial;background:#fff0f7;padding:20px;color:#493744}
+.box{max-width:500px;margin:auto}
+button,input,textarea{width:100%;padding:13px;margin:8px 0;box-sizing:border-box;border-radius:12px;border:1px solid #e5b8d0}
+button{background:#d99bc0;color:white;font-weight:bold}
+#output{white-space:pre-wrap;background:white;padding:15px;border-radius:12px}
+</style>
+</head>
+<body>
+<div class="box">
+<h2>💗 AD AI Local</h2>
+<p>Select your Qwen GGUF model</p>
+<input type="file" id="file" accept=".gguf">
+<button id="load">Load Local AI</button>
+<p id="status">Waiting for model...</p>
+<textarea id="prompt" placeholder="Ask AD AI anything..."></textarea>
+<button id="send" disabled>Send</button>
+<div id="output"></div>
+</div>
+
+<script type="module">
+import { Wllama } from "https://esm.sh/@wllama/wllama";
+import WasmFromCDN from "https://esm.sh/@wllama/wllama/esm/wasm-from-cdn.js";
+
+const ai = new Wllama(WasmFromCDN);
+const status = document.getElementById("status");
+const output = document.getElementById("output");
+const load = document.getElementById("load");
+const send = document.getElementById("send");
+
+load.onclick = async () => {
+  const file = document.getElementById("file").files[0];
+  if (!file) {
+    status.textContent = "Please select the GGUF file first.";
+    return;
+  }
+  try {
+    load.disabled = true;
+    status.textContent = "Loading model... Please wait.";
+    await ai.loadModel([file], {
+      n_gpu_layers: 0,
+      n_ctx: 1024,
+      n_threads: 2
+    });
+    status.textContent = "AD AI Local is ready!";
+    send.disabled = false;
+  } catch (e) {
+    status.textContent = "Error: " + e.message;
+    load.disabled = false;
+  }
+};
+
+send.onclick = async () => {
+  const prompt = document.getElementById("prompt").value.trim();
+  if (!prompt) return;
+  try {
+    send.disabled = true;
+    output.textContent = "Thinking...";
+    const result = await ai.createChatCompletion({
+      messages: [{role:"user",content:prompt}],
+      max_tokens: 120,
+      temperature: 0.7
+    });
+    output.textContent = result.choices[0].message.content;
+  } catch (e) {
+    output.textContent = "Error: " + e.message;
+  }
+  send.disabled = false;
+};
+</script>
+</body>
+</html>
