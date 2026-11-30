@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#fff1f7">
 <title>AD AI - Personal Assistant</title>
+
 <style>
 *{box-sizing:border-box}
 body{
@@ -34,25 +35,18 @@ header p{margin:5px 0;color:#a17d96;font-size:12px}
 }
 .bubble{
  max-width:88%;padding:14px;border-radius:18px;
- line-height:1.5;overflow-wrap:anywhere;white-space:pre-wrap
+ line-height:1.5;overflow-wrap:anywhere;
+ white-space:pre-wrap
 }
 .bot{background:white;align-self:flex-start;border:1px solid #f4e3ed}
 .user{
  background:linear-gradient(135deg,#f5b8d2,#d9c5ff);
  align-self:flex-end
 }
-.panel{
- background:white;padding:12px;border-radius:16px;
- margin:10px 0;text-align:center
+#status{
+ text-align:center;font-size:13px;
+ color:#987d90;padding:8px
 }
-button{
- border:0;background:linear-gradient(135deg,#ed9fc1,#bca7f4);
- color:white;padding:12px 15px;border-radius:15px;
- font-weight:bold;cursor:pointer
-}
-button:disabled{opacity:.5}
-#status{font-size:13px;color:#987d90;margin:8px}
-#progress{width:100%;accent-color:#d68db5}
 form{
  display:flex;gap:7px;background:white;padding:8px;
  border-radius:22px;border:1px solid #f0dce8
@@ -61,9 +55,16 @@ input{
  flex:1;min-width:0;border:0;outline:none;
  padding:12px;font-size:15px
 }
+button{
+ border:0;background:linear-gradient(135deg,#ed9fc1,#bca7f4);
+ color:white;padding:12px 15px;border-radius:15px;
+ font-weight:bold;cursor:pointer
+}
+button:disabled{opacity:.5}
 #micBtn{font-size:18px}
 </style>
 </head>
+
 <body>
 <div class="app">
 
@@ -81,15 +82,11 @@ input{
  <p>Your personal AI assistant. Ask me anything!</p>
 </div>
 
-<div class="panel">
- <button id="loadBtn">Load AI Model</button>
- <div id="status">AI model not loaded yet.</div>
- <progress id="progress" value="0" max="100"></progress>
-</div>
+<div id="status">Connecting to AD AI...</div>
 
 <div id="chat">
  <div class="bubble bot">
- Hi! 💗 Load the AI model to start chatting.
+ Hi! 💗 Welcome to AD AI. How can I help you?
  </div>
 </div>
 
@@ -100,29 +97,21 @@ input{
 <form id="form">
  <button type="button" id="micBtn">🎤</button>
  <input id="message" placeholder="Ask me anything..." autocomplete="off">
- <button type="submit">Send</button>
+ <button type="submit" id="sendBtn">Send</button>
 </form>
 
 </div>
 
-<script type="module">
-import {CreateMLCEngine}
-from "https://esm.run/@mlc-ai/web-llm";
+<script>
+const API="https://ad-ai-backend-1.onrender.com";
 
-const MODEL="Llama-3.2-1B-Instruct-q4f16_1-MLC";
-
-const loadBtn=document.getElementById("loadBtn");
-const status=document.getElementById("status");
-const progress=document.getElementById("progress");
 const form=document.getElementById("form");
 const input=document.getElementById("message");
 const chat=document.getElementById("chat");
+const statusText=document.getElementById("status");
+const sendBtn=document.getElementById("sendBtn");
 const micBtn=document.getElementById("micBtn");
 const voiceStatus=document.getElementById("voiceStatus");
-
-let engine=null;
-let loading=false;
-let history=[];
 
 function addMessage(text,type){
  const div=document.createElement("div");
@@ -133,45 +122,20 @@ function addMessage(text,type){
  return div;
 }
 
-// Load local AI model
-loadBtn.addEventListener("click",async()=>{
- if(engine || loading)return;
-
- loading=true;
- loadBtn.disabled=true;
- loadBtn.textContent="Loading...";
-
+async function checkBackend(){
  try{
-  if(!navigator.gpu){
-   throw new Error("WebGPU is not available in this browser.");
-  }
-
-  engine=await CreateMLCEngine(MODEL,{
-   initProgressCallback:(p)=>{
-    const percent=Math.round(p.progress*100);
-    progress.value=percent;
-    status.textContent=p.text+" ("+percent+"%)";
-   }
-  });
-
-  status.textContent="AD AI is ready! 💗";
-  loadBtn.textContent="AI Ready ✓";
-  addMessage("AD AI is ready! Ab mujhse kuch bhi poochho. 💗","bot");
-
+  const response=await fetch(API+"/health");
+  if(!response.ok)throw new Error("Backend unavailable");
+  statusText.textContent="AD AI Backend Connected 💗";
  }catch(error){
-  engine=null;
-  status.textContent="Model load failed: "+error.message;
-  loadBtn.disabled=false;
-  loadBtn.textContent="Try Again";
- }finally{
-  loading=false;
+  statusText.textContent="Backend connection failed. Please try again.";
  }
-});
+}
 
-// Voice reply
+checkBackend();
+
 function speakReply(text){
  if(!("speechSynthesis" in window))return;
-
  window.speechSynthesis.cancel();
 
  const speech=new SpeechSynthesisUtterance(text);
@@ -180,7 +144,6 @@ function speakReply(text){
  window.speechSynthesis.speak(speech);
 }
 
-// Voice input
 const SpeechRecognition=
  window.SpeechRecognition || window.webkitSpeechRecognition;
 
@@ -214,12 +177,11 @@ if(SpeechRecognition){
  };
 }else{
  micBtn.disabled=true;
- voiceStatus.textContent="Voice input not supported.";
+ voiceStatus.textContent="Voice input not supported in this browser.";
 }
 
 micBtn.addEventListener("click",()=>{
  if(!recognition)return;
-
  if(listening){
   recognition.stop();
  }else{
@@ -230,59 +192,41 @@ micBtn.addEventListener("click",()=>{
  }
 });
 
-// Local AI chat
 form.addEventListener("submit",async(e)=>{
  e.preventDefault();
 
  const message=input.value.trim();
  if(!message)return;
 
- if(!engine){
-  addMessage("Please load the AI model first. 💗","bot");
-  return;
- }
-
  document.getElementById("welcome").style.display="none";
  addMessage(message,"user");
  input.value="";
 
+ sendBtn.disabled=true;
  const reply=addMessage("Thinking... 💗","bot");
 
- const systemMessage={
-  role:"system",
-  content:"You are AD AI, a helpful personal assistant. Reply naturally in the same language as the user: Hindi, English or Hinglish. Explain study, maths and coding step by step. Be friendly, clear and concise."
- };
-
- const messages=[
-  systemMessage,
-  ...history,
-  {role:"user",content:message}
- ];
-
  try{
-  const result=await engine.chat.completions.create({
-   messages:messages,
-   temperature:0.7,
-   max_tokens:512
+  const response=await fetch(API+"/chat",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({
+    message:message,
+    language:"auto"
+   })
   });
 
-  const answer=result.choices[0].message.content;
+  if(!response.ok)throw new Error("Server error");
 
-  reply.textContent=answer;
+  const data=await response.json();
+  reply.textContent=data.reply;
 
-  history.push(
-   {role:"user",content:message},
-   {role:"assistant",content:answer}
-  );
-
-  if(history.length>20){
-   history=history.slice(-20);
-  }
-
-  speakReply(answer);
+  speakReply(data.reply);
 
  }catch(error){
-  reply.textContent="AI error: "+error.message;
+  reply.textContent="Connection problem. Please try again.";
+ }finally{
+  sendBtn.disabled=false;
+  input.focus();
  }
 });
 </script>
