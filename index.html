@@ -33,24 +33,30 @@ button{border:0;background:linear-gradient(135deg,#ed9fc1,#bca7f4);color:white;p
 <div class="logo">A♥D</div>
 <div><h2>AD AI</h2><p>Made with Love ♡</p></div>
 </header>
+
 <div class="welcome" id="welcome">
 <div class="heart">♡ ♥ ♡</div>
 <h1>Hello, I'm AD AI!</h1>
 <p>Your little AI assistant. How can I help you?</p>
 </div>
+
 <div id="chat">
 <div class="bubble bot">Hi! 💗 Welcome to AD AI. Send me a message!</div>
 </div>
+
 <form id="form">
 <input id="message" placeholder="Ask me anything..." autocomplete="off">
 <button type="submit">Send ♥</button>
 </form>
 </div>
+
 <script>
-const API="https://ad-ai-backend.onrender.com";
+const API="https://ad-ai-backend-1.onrender.com";
+
 const form=document.getElementById("form");
 const input=document.getElementById("message");
 const chat=document.getElementById("chat");
+
 function addMessage(text,type){
 const div=document.createElement("div");
 div.className="bubble "+type;
@@ -59,23 +65,34 @@ chat.appendChild(div);
 div.scrollIntoView({behavior:"smooth"});
 return div;
 }
+
 form.addEventListener("submit",async function(e){
 e.preventDefault();
+
 const message=input.value.trim();
 if(!message)return;
+
 document.getElementById("welcome").style.display="none";
 addMessage(message,"user");
 input.value="";
+
 const reply=addMessage("Thinking... 💗","bot");
+
 try{
 const response=await fetch(API+"/chat",{
 method:"POST",
 headers:{"Content-Type":"application/json"},
-body:JSON.stringify({message:message,language:"auto"})
+body:JSON.stringify({
+message:message,
+language:"auto"
+})
 });
+
 if(!response.ok)throw new Error("Server error");
+
 const data=await response.json();
 reply.textContent=data.reply;
+
 }catch(error){
 reply.textContent="Connection problem. Please try again.";
 }
