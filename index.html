@@ -5,49 +5,94 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#fff1f7">
-<title>AD AI - Made with Love</title>
+<title>AD AI - Personal Assistant</title>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:linear-gradient(140deg,#fff0f6,#f1eaff);color:#493744;min-height:100vh}
-.app{max-width:550px;margin:auto;min-height:100vh;display:flex;flex-direction:column;padding:18px}
+body{
+ margin:0;font-family:Arial,sans-serif;
+ background:linear-gradient(140deg,#fff0f6,#f1eaff);
+ color:#493744;min-height:100vh
+}
+.app{
+ max-width:550px;margin:auto;min-height:100vh;
+ display:flex;flex-direction:column;padding:18px
+}
 header{display:flex;align-items:center;gap:12px;padding:12px 0}
-.logo{background:linear-gradient(135deg,#ffb6d2,#c9b5ff);color:white;padding:15px;border-radius:16px;font-weight:bold}
+.logo{
+ background:linear-gradient(135deg,#ffb6d2,#c9b5ff);
+ color:white;padding:15px;border-radius:16px;font-weight:bold
+}
 h2{margin:0;font-size:21px}
 header p{margin:5px 0;color:#a17d96;font-size:12px}
-.welcome{text-align:center;margin:65px 0 35px}
+.welcome{text-align:center;margin:55px 0 30px}
 .heart{font-size:40px;color:#e98bb5}
 .welcome h1{font-size:27px}
 .welcome p{color:#987d90}
-#chat{flex:1;display:flex;flex-direction:column;gap:12px;padding-bottom:20px}
-.bubble{max-width:85%;padding:14px;border-radius:18px;line-height:1.5;overflow-wrap:anywhere}
+#chat{
+ flex:1;display:flex;flex-direction:column;
+ gap:12px;padding-bottom:20px
+}
+.bubble{
+ max-width:85%;padding:14px;border-radius:18px;
+ line-height:1.5;overflow-wrap:anywhere
+}
 .bot{background:white;align-self:flex-start;border:1px solid #f4e3ed}
-.user{background:linear-gradient(135deg,#f5b8d2,#d9c5ff);align-self:flex-end}
-form{display:flex;gap:8px;background:white;padding:8px;border-radius:22px;border:1px solid #f0dce8}
-input{flex:1;min-width:0;border:0;outline:none;padding:12px;font-size:15px}
-button{border:0;background:linear-gradient(135deg,#ed9fc1,#bca7f4);color:white;padding:12px 18px;border-radius:15px;font-weight:bold}
+.user{
+ background:linear-gradient(135deg,#f5b8d2,#d9c5ff);
+ align-self:flex-end
+}
+form{
+ display:flex;gap:7px;background:white;padding:8px;
+ border-radius:22px;border:1px solid #f0dce8
+}
+input{
+ flex:1;min-width:0;border:0;outline:none;
+ padding:12px;font-size:15px
+}
+button{
+ border:0;background:linear-gradient(135deg,#ed9fc1,#bca7f4);
+ color:white;padding:12px;border-radius:15px;
+ font-weight:bold;cursor:pointer
+}
+#voiceStatus{
+ text-align:center;font-size:12px;
+ color:#987d90;padding:8px
+}
 </style>
 </head>
+
 <body>
 <div class="app">
+
 <header>
-<div class="logo">A♥D</div>
-<div><h2>AD AI</h2><p>Made with Love ♡</p></div>
+ <div class="logo">A♥D</div>
+ <div>
+  <h2>AD AI</h2>
+  <p>Personal Assistant ♡</p>
+ </div>
 </header>
 
 <div class="welcome" id="welcome">
-<div class="heart">♡ ♥ ♡</div>
-<h1>Hello, I'm AD AI!</h1>
-<p>Your little AI assistant. How can I help you?</p>
+ <div class="heart">♡ ♥ ♡</div>
+ <h1>Hello, I'm AD AI!</h1>
+ <p>Your personal assistant. Ask me anything!</p>
 </div>
 
 <div id="chat">
-<div class="bubble bot">Hi! 💗 Welcome to AD AI. Send me a message!</div>
+ <div class="bubble bot">
+  Hi! 💗 Welcome to AD AI. Type or speak your question!
+ </div>
 </div>
 
+<div id="voiceStatus">Ready 🎤</div>
+
 <form id="form">
-<input id="message" placeholder="Ask me anything..." autocomplete="off">
-<button type="submit">Send ♥</button>
+ <button type="button" id="micBtn">🎤</button>
+ <input id="message" placeholder="Ask me anything..." autocomplete="off">
+ <button type="submit">Send</button>
 </form>
+
 </div>
 
 <script>
@@ -56,46 +101,109 @@ const API="https://ad-ai-backend-1.onrender.com";
 const form=document.getElementById("form");
 const input=document.getElementById("message");
 const chat=document.getElementById("chat");
+const micBtn=document.getElementById("micBtn");
+const voiceStatus=document.getElementById("voiceStatus");
 
 function addMessage(text,type){
-const div=document.createElement("div");
-div.className="bubble "+type;
-div.textContent=text;
-chat.appendChild(div);
-div.scrollIntoView({behavior:"smooth"});
-return div;
+ const div=document.createElement("div");
+ div.className="bubble "+type;
+ div.textContent=text;
+ chat.appendChild(div);
+ div.scrollIntoView({behavior:"smooth"});
+ return div;
 }
 
-form.addEventListener("submit",async function(e){
-e.preventDefault();
+// Voice reply
+function speakReply(text){
+ if(!("speechSynthesis" in window))return;
 
-const message=input.value.trim();
-if(!message)return;
+ window.speechSynthesis.cancel();
+ const speech=new SpeechSynthesisUtterance(text);
+ speech.lang=/[\u0900-\u097F]/.test(text)?"hi-IN":"en-IN";
+ speech.rate=1;
+ window.speechSynthesis.speak(speech);
+}
 
-document.getElementById("welcome").style.display="none";
-addMessage(message,"user");
-input.value="";
+// Voice input
+const SpeechRecognition=
+ window.SpeechRecognition || window.webkitSpeechRecognition;
 
-const reply=addMessage("Thinking... 💗","bot");
+let recognition=null;
+let listening=false;
 
-try{
-const response=await fetch(API+"/chat",{
-method:"POST",
-headers:{"Content-Type":"application/json"},
-body:JSON.stringify({
-message:message,
-language:"auto"
-})
+if(SpeechRecognition){
+ recognition=new SpeechRecognition();
+ recognition.lang="hi-IN";
+ recognition.continuous=false;
+ recognition.interimResults=false;
+
+ recognition.onstart=()=>{
+  listening=true;
+  micBtn.textContent="🔴";
+  voiceStatus.textContent="Listening... बोलिए";
+ };
+
+ recognition.onresult=(event)=>{
+  input.value=event.results[0][0].transcript;
+  voiceStatus.textContent="आवाज़ text में बदल गई। Send दबाएँ।";
+ };
+
+ recognition.onerror=()=>{
+  voiceStatus.textContent="Voice error. Please try again.";
+ };
+
+ recognition.onend=()=>{
+  listening=false;
+  micBtn.textContent="🎤";
+ };
+}else{
+ micBtn.disabled=true;
+ voiceStatus.textContent="Voice input not supported in this browser.";
+}
+
+micBtn.addEventListener("click",()=>{
+ if(!recognition)return;
+
+ if(listening){
+  recognition.stop();
+ }else{
+  try{recognition.start();}
+  catch(error){voiceStatus.textContent="Please try again.";}
+ }
 });
 
-if(!response.ok)throw new Error("Server error");
+// Text chat
+form.addEventListener("submit",async(e)=>{
+ e.preventDefault();
 
-const data=await response.json();
-reply.textContent=data.reply;
+ const message=input.value.trim();
+ if(!message)return;
 
-}catch(error){
-reply.textContent="Connection problem. Please try again.";
-}
+ document.getElementById("welcome").style.display="none";
+ addMessage(message,"user");
+ input.value="";
+
+ const reply=addMessage("Thinking... 💗","bot");
+
+ try{
+  const response=await fetch(API+"/chat",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({
+    message:message,
+    language:"auto"
+   })
+  });
+
+  if(!response.ok)throw new Error("Server error");
+
+  const data=await response.json();
+  reply.textContent=data.reply;
+  speakReply(data.reply);
+
+ }catch(error){
+  reply.textContent="Connection problem. Please try again.";
+ }
 });
 </script>
 </body>
