@@ -1,0 +1,85 @@
+mobile/index.html 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#fff1f7">
+<title>AD AI - Made with Love</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:linear-gradient(140deg,#fff0f6,#f1eaff);color:#493744;min-height:100vh}
+.app{max-width:550px;margin:auto;min-height:100vh;display:flex;flex-direction:column;padding:18px}
+header{display:flex;align-items:center;gap:12px;padding:12px 0}
+.logo{background:linear-gradient(135deg,#ffb6d2,#c9b5ff);color:white;padding:15px;border-radius:16px;font-weight:bold}
+h2{margin:0;font-size:21px}
+header p{margin:5px 0;color:#a17d96;font-size:12px}
+.welcome{text-align:center;margin:65px 0 35px}
+.heart{font-size:40px;color:#e98bb5}
+.welcome h1{font-size:27px}
+.welcome p{color:#987d90}
+#chat{flex:1;display:flex;flex-direction:column;gap:12px;padding-bottom:20px}
+.bubble{max-width:85%;padding:14px;border-radius:18px;line-height:1.5;overflow-wrap:anywhere}
+.bot{background:white;align-self:flex-start;border:1px solid #f4e3ed}
+.user{background:linear-gradient(135deg,#f5b8d2,#d9c5ff);align-self:flex-end}
+form{display:flex;gap:8px;background:white;padding:8px;border-radius:22px;border:1px solid #f0dce8}
+input{flex:1;min-width:0;border:0;outline:none;padding:12px;font-size:15px}
+button{border:0;background:linear-gradient(135deg,#ed9fc1,#bca7f4);color:white;padding:12px 18px;border-radius:15px;font-weight:bold}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+<div class="logo">A♥D</div>
+<div><h2>AD AI</h2><p>Made with Love ♡</p></div>
+</header>
+<div class="welcome" id="welcome">
+<div class="heart">♡ ♥ ♡</div>
+<h1>Hello, I'm AD AI!</h1>
+<p>Your little AI assistant. How can I help you?</p>
+</div>
+<div id="chat">
+<div class="bubble bot">Hi! 💗 Welcome to AD AI. Send me a message!</div>
+</div>
+<form id="form">
+<input id="message" placeholder="Ask me anything..." autocomplete="off">
+<button type="submit">Send ♥</button>
+</form>
+</div>
+<script>
+const API="https://ad-ai-backend.onrender.com";
+const form=document.getElementById("form");
+const input=document.getElementById("message");
+const chat=document.getElementById("chat");
+function addMessage(text,type){
+const div=document.createElement("div");
+div.className="bubble "+type;
+div.textContent=text;
+chat.appendChild(div);
+div.scrollIntoView({behavior:"smooth"});
+return div;
+}
+form.addEventListener("submit",async function(e){
+e.preventDefault();
+const message=input.value.trim();
+if(!message)return;
+document.getElementById("welcome").style.display="none";
+addMessage(message,"user");
+input.value="";
+const reply=addMessage("Thinking... 💗","bot");
+try{
+const response=await fetch(API+"/chat",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({message:message,language:"auto"})
+});
+if(!response.ok)throw new Error("Server error");
+const data=await response.json();
+reply.textContent=data.reply;
+}catch(error){
+reply.textContent="Connection problem. Please try again.";
+}
+});
+</script>
+</body>
+</html>
